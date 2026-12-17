@@ -20,12 +20,36 @@ Each `.tar.zst` Release attachment contains one checkpoint.
 
 Replay computes logits during the forward pass.
 
+## Replay setup
+
+Clone this repository and run the commands below from its root. Use Python 3.12 on Linux x86-64 with an NVIDIA GPU and driver that support CUDA 12.8. FP8 replay requires FP8-capable hardware. Transformer Engine builds its PyTorch extension during installation, so install the CUDA 12.8 Toolkit, cuDNN 9.3 or newer, and a C++ compiler first. See the [Transformer Engine 2.13 installation guide](https://docs.nvidia.com/deeplearning/transformer-engine-releases/release-2.13/user-guide/installation.html).
+
+```bash
+python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cu128
+python -m pip install setuptools wheel packaging pybind11 ninja cmake
+python -m pip install --no-build-isolation -r requirements.txt
+```
+
 ## Replay with the original dataset
 
-For a new paired replay, the original `batch_idx.npy` is optional when the replay loader supplies the same valid sample indices in the same order to BF16 and FP8.
+Download the raw corpus from [OpenWebText on Hugging Face](https://huggingface.co/datasets/Skylion007/openwebtext). Supply your own pre-tokenized `uint16` `train.bin` with `--train-bin`. Each sample ID selects a contiguous block of 1,024 tokens at offset `ID * 1024`. To reproduce the original batches, use the training copy of `train.bin` (14,465,777,110 bytes).
 
-Download the raw corpus from [OpenWebText on Hugging Face](https://huggingface.co/datasets/Skylion007/openwebtext). For exact replay, use the original `fp8_training` checkout and its pre-tokenized OpenWebText `train.bin` (14,465,777,110 bytes). Each saved sample ID selects a contiguous block of 1,024 `uint16` tokens, starting at token offset `ID * 1024`. Obtain the training copy of `train.bin` separately so token IDs and their order match the checkpoints.
-
-Expected `train.bin` SHA-256
+Expected training `train.bin` SHA-256
 
 `cb3e3cbf46decdb0b778d3998fa9780db2a71c8f4bcb51b1236b108cf02a67d8`
+
+Extract the checkpoint archives from the repository root. Pass the run directory that contains the extracted `step_N` folders.
+
+```bash
+tar --zstd -xf /path/to/bf16-bs16-ga1-step-02000.tar.zst
+CUDA_VISIBLE_DEVICES=0 python replay/attention_imbalance.py \
+  --checkpoint-dir baselines/gpt2s_bf16_untied_adjacent_bs16_ga1_bf16_adjacent_20261127 \
+  --train-bin /path/to/train.bin --steps 2000 --replay-batch-sizes 4 16 \
+  --output bf16-replay.csv
+```
+
+For FP8, extract the matching FP8 archive and pass `baselines/gpt2s_fp8_delayed_untied_adjacent_bs16_ga1_20261214` as the checkpoint directory and a separate output CSV. The script reads the precision from the checkpoint metadata.
+
+Omit `--steps` to use all extracted steps. Omit `--replay-batch-sizes` to sweep 4 through 64 in increments of 4. Each CSV row reports the layer-wise squared Frobenius norm of the change in `QᵀQ − KᵀK` for one replay update, along with loss, gradient norm, and a hash of the selected indices. Add `--dry-run` to check inputs before GPU work. GPU runs can show small numerical variation in gradient norms and layer increments.
+
+For a new paired replay, `--batch-indices path/to/indices.npy` supplies your own ordered integer indices in place of the checkpoint's saved `batch_idx.npy`. Use the same file for BF16 and FP8. The script takes the first N entries for replay batch size N.
