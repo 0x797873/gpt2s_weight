@@ -5,7 +5,7 @@ The [BS16, GA1 Release](https://github.com/0x797873/gpt2s_weight/releases/tag/bs
 - [BF16 downloads](bf16/)
 - [FP8 DelayedScaling downloads](fp8-delayed/)
 
-Each `.tar.zst` Release attachment contains one checkpoint. GitHub's `Source code (zip)` and `Source code (tar.gz)` download the Git snapshot at the release tag, which contains the initial repository README.
+Each `.tar.zst` Release attachment contains one checkpoint.
 
 ## Checkpoint contents
 
@@ -22,7 +22,7 @@ Replay computes logits during the forward pass.
 
 ## Replay with the original dataset
 
-Use the original `fp8_training` checkout and its pre-tokenized OpenWebText `train.bin` (14,465,777,110 bytes). Each saved sample ID selects a contiguous block of 1,024 `uint16` tokens, starting at token offset `ID * 1024`. Obtain the training copy of `train.bin` separately so token IDs and their order match the checkpoints.
+Download the raw corpus from [OpenWebText on Hugging Face](https://huggingface.co/datasets/Skylion007/openwebtext). For exact replay, use the original `fp8_training` checkout and its pre-tokenized OpenWebText `train.bin` (14,465,777,110 bytes). Each saved sample ID selects a contiguous block of 1,024 `uint16` tokens, starting at token offset `ID * 1024`. Obtain the training copy of `train.bin` separately so token IDs and their order match the checkpoints.
 
 Expected `train.bin` SHA-256
 
