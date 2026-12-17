@@ -22,6 +22,8 @@ Replay computes logits during the forward pass.
 
 ## Replay with the original dataset
 
+For a new paired replay, the original `batch_idx.npy` is optional when the replay loader supplies the same valid sample indices in the same order to BF16 and FP8.
+
 Download the raw corpus from [OpenWebText on Hugging Face](https://huggingface.co/datasets/Skylion007/openwebtext). For exact replay, use the original `fp8_training` checkout and its pre-tokenized OpenWebText `train.bin` (14,465,777,110 bytes). Each saved sample ID selects a contiguous block of 1,024 `uint16` tokens, starting at token offset `ID * 1024`. Obtain the training copy of `train.bin` separately so token IDs and their order match the checkpoints.
 
 Expected `train.bin` SHA-256
