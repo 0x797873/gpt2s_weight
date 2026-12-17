@@ -38,17 +38,23 @@ Expected training `train.bin` SHA-256
 
 `cb3e3cbf46decdb0b778d3998fa9780db2a71c8f4bcb51b1236b108cf02a67d8`
 
-Extract the checkpoint archives from the repository root. Pass the run directory that contains the extracted `step_N` folders.
+Extract BF16 checkpoints into `checkpoints/bf16` and FP8 DelayedScaling checkpoints into `checkpoints/fp8-delayed`. The extraction command places the `step_N` folders directly in the chosen directory.
 
 ```bash
-tar --zstd -xf /path/to/bf16-bs16-ga1-step-02000.tar.zst
+mkdir -p checkpoints/bf16
+tar --zstd -xf /path/to/bf16-bs16-ga1-step-02000.tar.zst --strip-components=2 -C checkpoints/bf16
 CUDA_VISIBLE_DEVICES=0 python replay/attention_imbalance.py \
-  --checkpoint-dir baselines/gpt2s_bf16_untied_adjacent_bs16_ga1_bf16_adjacent_20261127 \
+  --checkpoint-dir checkpoints/bf16 \
   --train-bin /path/to/train.bin --steps 2000 --replay-batch-sizes 4 16 \
   --output bf16-replay.csv
 ```
 
-For FP8, extract the matching FP8 archive and pass `baselines/gpt2s_fp8_delayed_untied_adjacent_bs16_ga1_20261214` as the checkpoint directory and a separate output CSV. The script reads the precision from the checkpoint metadata.
+For FP8, extract the matching attachment as shown below, then use `--checkpoint-dir checkpoints/fp8-delayed` and `--output fp8-replay.csv`. The script reads the precision from the checkpoint metadata.
+
+```bash
+mkdir -p checkpoints/fp8-delayed
+tar --zstd -xf /path/to/fp8-delayed-bs16-ga1-step-02000.tar.zst --strip-components=2 -C checkpoints/fp8-delayed
+```
 
 Omit `--steps` to use all extracted steps. Omit `--replay-batch-sizes` to sweep 4 through 64 in increments of 4. Each CSV row reports the layer-wise squared Frobenius norm of the change in `QᵀQ − KᵀK` for one replay update, along with loss, gradient norm, and a hash of the selected indices. Add `--dry-run` to check inputs before GPU work. GPU runs can show small numerical variation in gradient norms and layer increments.
 
