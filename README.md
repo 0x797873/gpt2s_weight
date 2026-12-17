@@ -27,19 +27,3 @@ Download the raw corpus from [OpenWebText on Hugging Face](https://huggingface.c
 Expected `train.bin` SHA-256
 
 `cb3e3cbf46decdb0b778d3998fa9780db2a71c8f4bcb51b1236b108cf02a67d8`
-
-From the original `fp8_training` directory, extract an attachment and point the replay script at the training data.
-
-```bash
-tar --zstd -xf /path/to/downloads/bf16-bs16-ga1-step-02000.tar.zst
-
-python results/ga1_bf16_fp8_delayed_replay_20261215/source/attention_imbalance.py \
-  --project-dir . \
-  --checkpoint-dir baselines/gpt2s_bf16_untied_adjacent_bs16_ga1_bf16_adjacent_20261127 \
-  --training-batch-sizes 16 --replay-batch-sizes 16 \
-  --precisions bf16 --steps 2000 --gpus 0 \
-  --train-bin /path/to/openwebtext/train.bin \
-  --output-root replay-bs16-ga1-bf16
-```
-
-For FP8, extract the matching FP8 attachment and use `--precisions fp8`, `--checkpoint-dir baselines/gpt2s_fp8_delayed_untied_adjacent_bs16_ga1_20261214`, and a separate `--output-root`. Use the original CUDA/PyTorch environment with Transformer Engine and an FP8-capable GPU for FP8 replay. Add `--dry-run` to validate the checkpoint files and dataset indices before starting GPU work.
