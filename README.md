@@ -59,14 +59,3 @@ tar --zstd -xf /path/to/fp8-delayed-bs16-ga1-step-02000.tar.zst --strip-componen
 Omit `--steps` to use all extracted steps. Omit `--replay-batch-sizes` to sweep 4 through 64 in increments of 4. Each CSV row reports the layer-wise squared Frobenius norm of the change in `QᵀQ − KᵀK` for one replay update, along with loss, gradient norm, and a hash of the selected indices. Add `--dry-run` to check inputs before GPU work. GPU runs can show small numerical variation in gradient norms and layer increments.
 
 For a new paired replay, `--batch-indices path/to/indices.npy` supplies your own ordered integer indices in place of the checkpoint's saved `batch_idx.npy`. Use the same file for BF16 and FP8. The script takes the first N entries for replay batch size N.
-
-## Plot replay results
-
-Run both precisions with the same checkpoint steps, replay batch sizes, and ordered samples. Then pass the two output CSVs to the plotting script.
-
-```bash
-python replay/plot_attention_imbalance.py \
-  --bf16 bf16-replay.csv --fp8 fp8-replay.csv --output-dir plots
-```
-
-The script saves `replay_overview` and `replay_layers` as PNG and PDF. For each replay batch size, the layer plots sum the squared QK increments over the checkpoint steps in the CSVs. The overview sums those values across all 12 layers. The script checks that steps, layers, batch sizes, and sample hashes match across precisions.
